@@ -636,7 +636,13 @@ function startRainWatch(){
   rainWatchTimer = setInterval(() => {
     if (rainCrossing) return;
     const deck = getRainDeck(), el = deck[rainCur];
-    if (!el || el.paused || !el.duration) return;
+    if (!el) return;
+    if (el.paused){
+      const ttsBusy = (ttsAudio && !ttsAudio.paused) || (window.speechSynthesis && speechSynthesis.speaking);
+      if (ambWantsPlay && !document.hidden && !ttsBusy && ambKind && effAmb() !== 'off') startAmbAudio();
+      return;
+    }
+    if (!el.duration) return;
     if (el.currentTime > el.duration - 3.5) crossfadeRain();
   }, 400);
 }
@@ -916,16 +922,17 @@ function playTTSUrl(url){
   return new Promise((resolve, reject) => {
     try {
       const a = getTtsAudio();
+      const myId = (a._pid = (a._pid || 0) + 1);
       try { a.pause(); } catch(e){}
       let done = false;
       const ok = () => { if (!done){ done = true; resolve(); } };
-      const ng = () => { if (!done){ done = true; reject(new Error('tts')); } };
+      const ng = () => { if (!done){ done = true; if (a._pid !== myId) resolve(); else reject(new Error('tts')); } };
       a.onplaying = ok;
       a.onerror = ng;
       a.src = url;
       const pr = a.play();
       if (pr && pr.then) pr.then(ok).catch(ng);
-      setTimeout(() => { if (!done && a.readyState === 0 && a.paused) ng(); }, 7000);
+      setTimeout(() => { if (!done && a._pid !== myId) ok(); else if (!done && a.readyState === 0 && a.paused) ng(); }, 7000);
     } catch(e){ reject(e); }
   });
 }
@@ -996,7 +1003,6 @@ async function speakViaWeb(text, deck){
   for (const u of urls){
     try { await playTTSUrl(u); return; } catch(e){}
   }
-  alert('音声を再生できませんでした');
 }
 function speakLocal(text, deck){
   return new Promise(resolve => {
@@ -1025,18 +1031,25 @@ function speakLocal(text, deck){
     } catch(e){ resolve(false); }
   });
 }
+let speakSeq = 0;
 async function speak(text, deck){
   text = (text || '').trim();
   if (!text) return;
-  if (!edgeDead){
-    try { await speakViaEdge(text, deck); return; }
-    catch(e){ edgeDead = true; }
+  const my = ++speakSeq;
+  try {
+    if (!edgeDead){
+      try { await speakViaEdge(text, deck); return; }
+      catch(e){ if (my !== speakSeq) return; edgeDead = true; }
+    }
+    if ('speechSynthesis' in window){
+      const okLocal = await speakLocal(text, deck);
+      if (okLocal) return;
+      if (my !== speakSeq) return;
+    }
+    await speakViaWeb(text, deck);
+  } finally {
+    if (my === speakSeq && ambWantsPlay) startAmbAudio();
   }
-  if ('speechSynthesis' in window){
-    const okLocal = await speakLocal(text, deck);
-    if (okLocal) return;
-  }
-  speakViaWeb(text, deck);
 }
 if ('speechSynthesis' in window){ try { speechSynthesis.getVoices(); } catch(e){} }
 function showListeningFront(){

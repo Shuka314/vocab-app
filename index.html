@@ -636,13 +636,7 @@ function startRainWatch(){
   rainWatchTimer = setInterval(() => {
     if (rainCrossing) return;
     const deck = getRainDeck(), el = deck[rainCur];
-    if (!el) return;
-    if (el.paused){
-      const ttsBusy = (ttsAudio && !ttsAudio.paused) || (window.speechSynthesis && speechSynthesis.speaking);
-      if (ambWantsPlay && !document.hidden && !ttsBusy && ambKind && effAmb() !== 'off') startAmbAudio();
-      return;
-    }
-    if (!el.duration) return;
+    if (!el || el.paused || !el.duration) return;
     if (el.currentTime > el.duration - 3.5) crossfadeRain();
   }, 400);
 }
@@ -1036,20 +1030,16 @@ async function speak(text, deck){
   text = (text || '').trim();
   if (!text) return;
   const my = ++speakSeq;
-  try {
-    if (!edgeDead){
-      try { await speakViaEdge(text, deck); return; }
-      catch(e){ if (my !== speakSeq) return; edgeDead = true; }
-    }
-    if ('speechSynthesis' in window){
-      const okLocal = await speakLocal(text, deck);
-      if (okLocal) return;
-      if (my !== speakSeq) return;
-    }
-    await speakViaWeb(text, deck);
-  } finally {
-    if (my === speakSeq && ambWantsPlay) startAmbAudio();
+  if (!edgeDead){
+    try { await speakViaEdge(text, deck); return; }
+    catch(e){ if (my !== speakSeq) return; edgeDead = true; }
   }
+  if ('speechSynthesis' in window){
+    const okLocal = await speakLocal(text, deck);
+    if (okLocal) return;
+    if (my !== speakSeq) return;
+  }
+  await speakViaWeb(text, deck);
 }
 if ('speechSynthesis' in window){ try { speechSynthesis.getVoices(); } catch(e){} }
 function showListeningFront(){

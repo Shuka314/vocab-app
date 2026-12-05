@@ -114,6 +114,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   <div class="row" style="align-items:center">
     <label class="chk"><input type="checkbox" id="timerChk" style="width:16px;height:16px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>30秒</label>
     <label class="chk"><input type="checkbox" id="listenChk" style="width:16px;height:16px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg> 聴き取り</label>
+    <label class="chk"><input type="checkbox" id="autoSpeakChk" style="width:16px;height:16px" checked><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> 自動再生</label>
     <label class="chk"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><line x1="16" y1="13" x2="16" y2="21"/><line x1="8" y1="13" x2="8" y2="21"/><line x1="12" y1="15" x2="12" y2="23"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg> <select id="ambSel" style="font-size:13px;padding:2px;border-radius:6px;width:82px"><option value="rain">雨</option><option value="fire">焚き火</option><option value="waves">波</option><option value="river">川</option><option value="insects">夜の虫</option><option value="auto">おまかせ</option><option value="off">なし</option></select></label>
     <select id="themeSel">
       <option value="auto">おまかせ</option>
@@ -261,6 +262,8 @@ let revealSpoke = false;   // このカードで初回めくり音声を流し�
 let shown = false;
 let listenMode = false;
 try { listenMode = localStorage.getItem('vocabListen') === '1'; } catch(e){}
+let autoSpeak = true;
+try { autoSpeak = localStorage.getItem('vocabAutoSpeak') !== '0'; } catch(e){}
 let timerId = null, timeLeft = 30;
 
 const $ = id => document.getElementById(id);
@@ -420,7 +423,7 @@ function toggle(){
   setTimeout(updateSpeakBtns, 0);
   shown = !shown; const it = current.item;
   { const c = $('card'); const cls = shown ? 'anim-flip' : 'anim-flip-b'; c.classList.remove('anim-flip','anim-flip-b'); void c.offsetWidth; c.classList.add(cls); }
-  if (shown && !revealSpoke && !listenMode){
+  if (shown && !revealSpoke && !listenMode && autoSpeak){
     revealSpoke = true;
     const t = String(it.word || '');
     speak(t.includes('~') ? (it.example || t.replace(/~/g, ' ')) : t, current.deck);
@@ -479,6 +482,8 @@ $('btnEasy').addEventListener('click', () => grade('easy'));
 $('timerChk').addEventListener('change', e => { if (e.target.checked && current) startTimer(); else stopTimer(); });
 if (listenMode) $('listenChk').checked = true;
 $('listenChk').addEventListener('change', e => { listenMode = e.target.checked; try { localStorage.setItem('vocabListen', listenMode ? '1' : '0'); } catch(err){} if (current){ shown = true; toggle(); if (listenMode) autoSpeakListening(); } });
+if (!autoSpeak) $('autoSpeakChk').checked = false;
+$('autoSpeakChk').addEventListener('change', e => { autoSpeak = e.target.checked; try { localStorage.setItem('vocabAutoSpeak', autoSpeak ? '1' : '0'); } catch(err){} });
 const THEME_CYCLE = ['', 'rpg', 'souls', 'persona', 'zelda', 'genshin', 'nier', 'doubutsu'];
 let themeSelMode = '';
 try { themeSelMode = localStorage.getItem('vocabTheme') || ''; } catch(e){}
@@ -1041,7 +1046,7 @@ function showListeningFront(){
   $('hint').textContent = '音を聞いて意味を思い出してね（タップで答え合わせ）';
 }
 function autoSpeakListening(){
-  if (!listenMode || !current) return;
+  if (!autoSpeak || !listenMode || !current) return;
   const it = current.item;
   if (currentCloze && it.example){ speak(it.example, current.deck); return; }
   const t = String(it.word || '');

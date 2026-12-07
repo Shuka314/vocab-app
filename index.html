@@ -19,10 +19,10 @@ body.nier{--bg:#d3cfba;--card:#e2ddc9;--border:#a8a38d;--text:#454138;--muted:#7
 body.doubutsu{--bg:#f6f1de;--card:#fffdf0;--border:#cfdfb4;--text:#59523d;--muted:#9c9377;--accent:#4f9e5f;--success:#35a06b;--warning:#e0684b;--normal:#4a90c2;--input:#fdfaf0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;min-height:100vh;display:flex;flex-direction:column}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 header{padding:10px 14px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 h1{font-size:17px;margin:0}
-select,input,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:15px}
+select,input,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:15px;font-family:inherit}
 .tabs{display:flex;gap:6px;padding:8px 14px 0}
 .tabs button{flex:1;padding:11px 4px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:15px;font-weight:700}
 .tabs button.on{color:var(--accent);border-color:var(--accent)}
@@ -32,6 +32,7 @@ main{flex:1;display:flex;flex-direction:column;padding:12px 14px;gap:10px;max-wi
 .timer{position:absolute;top:12px;right:54px;font-size:14px;font-weight:700;color:var(--warning)}
 .card-edit{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--muted);line-height:0;padding:6px;cursor:pointer;z-index:2}
 .word{font-size:34px;font-weight:800;line-height:1.3;word-break:break-word}
+.zh{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif}
 .reading{font-size:19px;color:var(--accent);margin-top:12px;white-space:pre-line}
 .meaning{font-size:21px;color:var(--accent);margin-top:8px;white-space:pre-line;line-height:1.5}
 .example{font-size:16px;color:var(--muted);margin-top:16px;white-space:pre-line;line-height:1.6}
@@ -365,6 +366,11 @@ function studyTick(){
 }
 setInterval(studyTick, 1000);
 renderStudyTime();
+function setZh(el, on){ if (!el) return; el.classList.toggle('zh', !!on); if (on) el.setAttribute('lang', 'zh-CN'); else el.removeAttribute('lang'); }
+function applyCardFonts(){
+  const cn = !!(current && current.deck === 'cn');
+  setZh($('word'), cn); setZh($('reading'), cn); setZh($('example'), cn);
+}
 function cardIn(){ const c = $('card'); c.classList.remove('anim-in'); void c.offsetWidth; c.classList.add('anim-in'); }
 function nextCard(){
   stopTimer(); shown = false; revealSpoke = false;
@@ -415,6 +421,7 @@ function nextCard(){
   }
   $('stats').innerHTML = statsText();
   updateSpeakBtns();
+  applyCardFonts();
   autoSpeakListening();
   cardIn();
 }
@@ -728,6 +735,7 @@ function renderList(anim){
   $('leechStudy').innerHTML = ICONS.alert + ' 苦手だけ学習（' + leechN + '）';
   $('leechFilter').innerHTML = ICONS.alert + (leechFilterOn ? ' 苦手だけ表示中（解除）' : ' 苦手だけ表示');
   $('addTitle').textContent = '＋ 単語を追加（' + (listDeck === 'en' ? '英語' : '中国語') + '）';
+  ['fWordL','fWordR','fReadingL','fReadingR','fExample','fExReading'].forEach(id => setZh($(id), listDeck === 'cn'));
   $('fReadingRow').style.display = listDeck === 'cn' ? '' : 'none';
   $('fExReading').style.display = listDeck === 'cn' ? '' : 'none';
   const frag = document.createDocumentFragment();
@@ -739,10 +747,20 @@ function renderList(anim){
     shown++;
     const div = document.createElement('div'); div.className = 'item';
     if (doAnim) div.style.animationDelay = Math.min(shown, 12) * 25 + 'ms'; else div.style.animation = 'none';
-    const sub = [it.reading, it.meaning].filter(Boolean).join('　');
     div.innerHTML = '<b></b><div class="sub"></div><div class="meta"></div>';
-    div.querySelector('b').textContent = it.word;
-    div.querySelector('.sub').textContent = sub + (it.example ? '\nEx) ' + it.example : '');
+    const bEl = div.querySelector('b');
+    bEl.textContent = it.word;
+    setZh(bEl, listDeck === 'cn');
+    const subEl = div.querySelector('.sub');
+    if (it.reading){
+      const s = document.createElement('span'); s.textContent = it.reading; setZh(s, listDeck === 'cn'); subEl.appendChild(s);
+      if (it.meaning) subEl.appendChild(document.createTextNode('　'));
+    }
+    if (it.meaning) subEl.appendChild(document.createTextNode(it.meaning));
+    if (it.example){
+      subEl.appendChild(document.createTextNode('\nEx) '));
+      const s2 = document.createElement('span'); s2.textContent = it.example; setZh(s2, listDeck === 'cn'); subEl.appendChild(s2);
+    }
     const badges = [];
     if (makeCloze(it, listDeck)) badges.push('穴埋め可');
     if ((it.lapses || 0) >= LEECH_MIN) badges.push(ICONS.alert + '苦手');
@@ -780,6 +798,7 @@ function openEdit(deck, item, origin){
   $('eWordL').value = wp[0]; $('eWordR').value = wp[1];
   const rp = splitTilde(item.reading || '');
   $('eReadingL').value = rp[0]; $('eReadingR').value = rp[1];
+  ['eWordL','eWordR','eReadingL','eReadingR','eExample','eExReading'].forEach(id => setZh($(id), isCn));
   $('eReadingRow').style.display = isCn ? '' : 'none';
   $('eMeaning').value = item.meaning || '';
   $('eExample').value = item.example || '';
@@ -898,7 +917,7 @@ $('resetBtn').addEventListener('click', async () => { if (!confirm('GitHub上の
 
 // ===== 音声再生 =====
 let ttsAudio = null;
-function getTtsAudio(){ if (!ttsAudio){ ttsAudio = new Audio(); ttsAudio.preload = 'auto'; ttsAudio.volume = 0.8; } return ttsAudio; }
+function getTtsAudio(){ if (!ttsAudio){ ttsAudio = new Audio(); ttsAudio.preload = 'auto'; ttsAudio.volume = 1.0; } return ttsAudio; }
 let audioUnlocked = false;
 function unlockAudio(){
   if (audioUnlocked) return;
@@ -1004,7 +1023,7 @@ function speakLocal(text, deck){
     const doSpeak = () => {
       try {
         const u = new SpeechSynthesisUtterance(text);
-        u.volume = 0.8;
+        u.volume = 1.0;
         const vs = (synth.getVoices() || []).filter(v => (v.lang || '').toLowerCase().startsWith(deck === 'cn' ? 'zh' : 'en'));
         const vscore = v => { const s = ((v.name || '') + ' ' + (v.voiceURI || '')).toLowerCase(); return (s.includes('premium') || s.includes('enhanced')) ? 3 : (s.includes('siri') ? 2 : 0); };
         const v = vs.sort((a, b) => vscore(b) - vscore(a))[0];
@@ -1386,6 +1405,7 @@ let lastAutoReadingL = '', lastAutoReadingR = '', lastAutoExReading = '';
 function openAddModal(){
   if (mode === 'en' || mode === 'cn') listDeck = mode;
   lastAutoReadingL = ''; lastAutoReadingR = ''; lastAutoExReading = '';
+  ['fWordL','fWordR','fReadingL','fReadingR','fExample','fExReading'].forEach(id => setZh($(id), listDeck === 'cn'));
   $('fReadingRow').style.display = listDeck === 'cn' ? '' : 'none';
   $('fExReading').style.display = listDeck === 'cn' ? '' : 'none';
   $('addTitle').textContent = '＋ 単語を追加（' + (listDeck === 'en' ? '英語' : '中国語') + '）';

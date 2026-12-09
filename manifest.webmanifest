@@ -1,0 +1,1 @@
+{"background_color":"#1e1e1e","display":"standalone","icons":[{"sizes":"192x192","src":"icons/icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icons/icon-512.png","type":"image/png"},{"sizes":"180x180","src":"icons/apple-touch-icon.png","type":"image/png"}],"name":"単語帳（英語・中国語）","scope":".","short_name":"単語帳","start_url":".","theme_color":"#1e1e1e"}

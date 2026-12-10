@@ -25,8 +25,8 @@ body.nier{--bg:#d3cfba;--card:#e2ddc9;--border:#a8a38d;--text:#454138;--muted:#7
 body.doubutsu{--bg:#f6f1de;--card:#fffdf0;--border:#cfdfb4;--text:#59523d;--muted:#9c9377;--accent:#4f9e5f;--success:#35a06b;--warning:#e0684b;--normal:#4a90c2;--input:#fdfaf0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;min-height:100vh;display:flex;flex-direction:column}
-header{padding:10px 14px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header{padding:calc(10px + env(safe-area-inset-top)) 14px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 h1{font-size:17px;margin:0}
 select,input,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:15px;font-family:inherit}
 .tabs{display:flex;gap:6px;padding:8px 14px 0}
@@ -1402,7 +1402,7 @@ fillGhForm();
 syncUi();
 
 $('syncPill').addEventListener('click', async () => {
-  if (!ghReady()){ document.querySelector('[data-mode="list"]').click(); setTimeout(() => $('ghForm').scrollIntoView({behavior:'smooth'}), 80); return; }
+  if (!ghReady()){ document.querySelector('[data-mode="list"]').click(); setTimeout(() => { const el = $('ghForm'); if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 10), behavior: 'smooth' }); }, 80); return; }
   if (formDiffersFromCfg()) applyGhForm();
   await syncPullAll();
   if (mode === 'list') renderList(); else { current = null; nextCard(); }

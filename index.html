@@ -382,7 +382,7 @@ function applyCardFonts(){
   setZh($('word'), cn); setZh($('reading'), cn); setZh($('example'), cn);
 }
 function cardIn(){ const c = $('card'); c.classList.remove('anim-in'); void c.offsetWidth; c.classList.add('anim-in'); }
-const DAILY_CAP = 50; const DAILY_CAP_UNTIL = '2026-12-24';
+const DAILY_CAP = 50; const DAILY_CAP_UNTIL = '2026-12-31';
 function capReached(){ return !leechMode && jstDateStr() <= DAILY_CAP_UNTIL && (reviewCountMap[jstDateStr()] || 0) >= DAILY_CAP; }
 function nextCard(){
   stopTimer(); shown = false; revealSpoke = false;

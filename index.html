@@ -308,6 +308,10 @@ function statsText(){
   const t = todayStr();
   let due = 0, total = 0;
   decks().forEach(dk => { total += data[dk].length; due += data[dk].filter(it => (it.next_review || t) <= t).length; });
+  if (typeof DAILY_CAP !== 'undefined' && jstDateStr() <= DAILY_CAP_UNTIL){
+    const done = reviewCountMap[jstDateStr()] || 0;
+    return '今日の分: あと' + Math.max(0, Math.min(DAILY_CAP - done, due)) + '件 ／ 総単語数: ' + total + '件';
+  }
   return '要復習: ' + due + '件 ／ 総単語数: ' + total + '件';
 }
 let timerPaused = false;
